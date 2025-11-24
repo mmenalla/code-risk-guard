@@ -248,15 +248,17 @@ class StandaloneRiskPredictor:
         logger.info(f"✅ Model loaded successfully")
 
         # Load training prediction statistics for calibration
-        import json
-        metadata_path = self.model_path.parent / (self.model_path.stem + "_metadata.json")
-        if metadata_path.exists():
-            with open(metadata_path, "r") as f:
-                self.calibration_stats = json.load(f)
-            logger.info(f"Loaded calibration stats from {metadata_path}")
-        else:
-            logger.warning(f"Calibration metadata not found: {metadata_path}. Using default values.")
-            self.calibration_stats = None
+        # CALIBRATION DISABLED - Not loading calibration stats
+        # import json
+        # metadata_path = self.model_path.parent / (self.model_path.stem + "_metadata.json")
+        # if metadata_path.exists():
+        #     with open(metadata_path, "r") as f:
+        #         self.calibration_stats = json.load(f)
+        #     logger.info(f"Loaded calibration stats from {metadata_path}")
+        # else:
+        #     logger.warning(f"Calibration metadata not found: {metadata_path}. Using default values.")
+        #     self.calibration_stats = None
+        self.calibration_stats = None  # Calibration disabled
 
         self.feature_engineer = FeatureEngineer()
     
@@ -293,15 +295,17 @@ class StandaloneRiskPredictor:
         logger.info(f"Using {len(X.columns)} features for prediction")
         logger.info(f"Running inference...")
         raw_predictions = self.model.predict(X)
-        
+
         # Apply prediction calibration
         # Training data statistics: mean=-0.011, std=0.082, range=[-0.531, 0.566]
         # Raw predictions are often out of this range due to feature distribution mismatch
-        degradation_score = self._calibrate_predictions(raw_predictions)
-        
+        # CALIBRATION DISABLED - Using raw predictions only
+        # degradation_score = self._calibrate_predictions(raw_predictions)
+        degradation_score = raw_predictions  # Use raw predictions directly
+
         # Start with the full feature dataframe (includes all base + engineered features)
         result = df_features.copy()
-        
+
         # Add prediction results
         result['degradation_score'] = degradation_score
         result['raw_prediction'] = raw_predictions  # Keep raw for debugging
@@ -319,7 +323,7 @@ class StandaloneRiskPredictor:
         
         logger.info(f"✅ Predictions complete")
         logger.info(f"   Raw predictions - Mean: {raw_predictions.mean():.3f}, Range: [{raw_predictions.min():.3f}, {raw_predictions.max():.3f}]")
-        logger.info(f"   Calibrated predictions - Mean: {degradation_score.mean():.3f}, Range: [{degradation_score.min():.3f}, {degradation_score.max():.3f}]")
+        # logger.info(f"   Calibrated predictions - Mean: {degradation_score.mean():.3f}, Range: [{degradation_score.min():.3f}, {degradation_score.max():.3f}]")
         logger.info(f"   Std dev: {degradation_score.std():.3f}")
         
         return result
@@ -802,7 +806,7 @@ def _generate_html_report(df: pd.DataFrame, output_path: Path, timestamp: int, r
         
         <div class="footer">
             <p>Code Risk Guard - Degradation Prediction Model v13</p>
-            <p>Powered by XGBoost | Calibrated predictions based on training distribution</p>
+            <p>Powered by XGBoost | Raw model predictions (calibration disabled)</p>
         </div>
     </div>
     

@@ -345,12 +345,12 @@ class SonarQubeClient:
         # Weighted combination (weights sum to 1.0)
         # Adjusted weights to emphasize code quality issues more
         needs_maintenance = (
-            0.20 * debt_score +             # Technical debt
-            0.30 * smells_score +            # Code smells (highest weight - most actionable)
-            0.25 * complexity_score +        # Cognitive complexity (second highest)
-            0.15 * issues_score +            # Bugs/vulnerabilities
+            0.05 * debt_score +             # Technical debt
+            0.20 * smells_score +            # Code smells (highest weight - most actionable)
+            0.30 * complexity_score +        # Cognitive complexity (second highest)
+            0.20 * issues_score +            # Bugs/vulnerabilities
             0.05 * coverage_deficit_score +  # Test coverage
-            0.05 * duplication_score         # Code duplication
+            0.20 * duplication_score         # Code duplication
         )
         
         return min(needs_maintenance, 1.0)  # Ensure 0-1 range
