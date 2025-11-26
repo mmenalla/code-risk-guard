@@ -663,9 +663,26 @@ def render_feature_importance(model_path: str = None) -> None:
             return
         
         # Get all model files (sorted by version number, latest first)
+        # Handle different naming patterns: xgboost_risk_model_v23, xgboost_degradation_model_multiwindow_v2, etc.
+        def get_version_number(filepath):
+            """Extract version number from filename, handling various patterns."""
+            stem = filepath.stem
+            # Try to extract version after _v or _v2, etc.
+            # Handle patterns like: xgboost_risk_model_v23, xgboost_degradation_model_multiwindow_v2
+            parts = stem.split('_v')
+            if len(parts) > 1:
+                version_part = parts[-1]
+                # Extract first number from version part (handle cases like "2 (1) copy" -> 2)
+                import re
+                numbers = re.findall(r'\d+', version_part)
+                if numbers:
+                    return int(numbers[0])
+            # Fallback: use modification time if no version found
+            return 0
+        
         model_files = sorted(
             models_dir.glob("xgboost_*.pkl"),
-            key=lambda x: int(x.stem.split('_v')[-1]),
+            key=lambda x: (get_version_number(x), x.stat().st_mtime),
             reverse=True
         )
         
