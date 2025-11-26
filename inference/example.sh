@@ -7,8 +7,8 @@
 #
 
 # Configuration  
-REPO_PATH="/Users/megi/Documents/Other/TechDebtPOC/TDGPTRepos/codewave"
-MODEL_PATH="/Users/megi/Documents/Other/TechDebtPOC/code-risk-guard/dags/src/models/artifacts/xgboost_degradation_model_multiwindow_v2.pkl"
+REPO_PATH="/Users/klaudiavoka/Documents/TDGPT_MVP/TDGPTRepos/scikit-learn"
+MODEL_PATH="/Users/klaudiavoka/Documents/TDGPT_MVP/code-risk-guard/dags/src/models/artifacts/xgboost_degradation_model_multiwindow_v5.pkl"
 OUTPUT_DIR="results"
 BRANCH="main"
 MAX_COMMITS=10000
@@ -51,7 +51,7 @@ echo ""
 echo -e "${BLUE}Running prediction...${NC}"
 echo ""
 
-python predictmeifyoucan.py \
+python3 predictmeifyoucan.py \
     --repo-path "$REPO_PATH" \
     --model-path "$MODEL_PATH" \
     --branch "$BRANCH" \

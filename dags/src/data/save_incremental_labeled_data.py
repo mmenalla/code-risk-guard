@@ -127,6 +127,7 @@ def log_model_predictions(
 ):
     """
     Logs model predictions together with features used for generation.
+    Supports both risk_score (0-1) and degradation_score (can be negative/positive).
     Returns a mapping of {module: prediction_id} for downstream linking.
     """
     import pymongo
@@ -136,28 +137,55 @@ def log_model_predictions(
     db = client[db_name]
     collection = db[collection_name]
 
+    # Determine which score column to use (degradation_score takes precedence)
+    score_cols = []
+    if 'degradation_score' in predictions_df.columns:
+        score_cols = ['module', 'degradation_score']
+    elif 'risk_score' in predictions_df.columns:
+        score_cols = ['module', 'risk_score']
+    else:
+        raise ValueError("predictions_df must contain either 'degradation_score' or 'risk_score' column")
+
     merged = feature_df.merge(
-        predictions_df[['module', 'risk_score']],
+        predictions_df[score_cols],
         on='module',
         how='inner'
     )
 
     records = []
     for _, row in merged.iterrows():
+        # Extract features (exclude prediction columns and metadata)
+        exclude_cols = ['module', 'risk_score', 'degradation_score', 'raw_prediction', 
+                       'risk_category', 'repo_name', 'created_at', 'filename']
         features = {
             k: v for k, v in row.items()
-            if k not in ['module', 'risk_score']
+            if k not in exclude_cols
         }
+        
+        # Get predicted risk (use degradation_score if available, otherwise risk_score)
+        if 'degradation_score' in row:
+            degradation_score = float(row['degradation_score']) if pd.notnull(row['degradation_score']) else None
+            # For degradation model: predicted_risk is the same as degradation_score
+            # (for compatibility with streamlit UI which expects predicted_risk)
+            predicted_risk = degradation_score
+        else:
+            predicted_risk = float(row['risk_score']) if pd.notnull(row['risk_score']) else None
+            degradation_score = None
+        
         record = {
             "model_name": model_name,
             "repo_name": repo_name,
             "module": row['module'],
             "features": features,
-            "predicted_risk": float(row['risk_score']),
-            # "needs_maintenance": int(row['needs_maintenance']),
+            "predicted_risk": predicted_risk,
             "created_at": datetime.utcnow(),
             "source": "model_inference",
         }
+        
+        # Add degradation_score if available (for degradation models)
+        if degradation_score is not None:
+            record["degradation_score"] = degradation_score
+        
         records.append(record)
 
     if not records:
@@ -179,7 +207,7 @@ def log_human_feedback(
     manager_risk: float,
     prediction_id: str,
     user_id: str,
-    mongo_uri: str = "mongodb://admin:admin@localhost:27017/risk_model_db?authSource=admin",
+    mongo_uri: str = "mongodb://admin:admin@mongo:27017/risk_model_db?authSource=admin",
     db_name: str = "risk_model_db",
     collection_name: str = "risk_feedback",
 ):
